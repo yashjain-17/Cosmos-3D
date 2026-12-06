@@ -5693,6 +5693,17 @@ export default function App() {
   const mountRef = useRef(null);
   const cardWrapperRef = useRef(null);
   const audioRef = useRef(null);
+
+  // Release the Web Audio graph if the app is unmounted while ambience is enabled.
+  useEffect(() => {
+    return () => {
+      const context = audioRef.current?.ctx;
+      audioRef.current = null;
+      if (context && context.state !== 'closed') {
+        context.close().catch(() => {});
+      }
+    };
+  }, []);
   const targetZRef = useRef(CELESTIAL_DATA[0].zPos + 135);
   const currentZRef = useRef(CELESTIAL_DATA[0].zPos + 135);
   const activeIndexRef = useRef(0);
