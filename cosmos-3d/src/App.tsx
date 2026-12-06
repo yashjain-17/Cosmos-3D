@@ -5749,7 +5749,8 @@ export default function App() {
     }
     inFlightMediaRef.current.add(activeBody.id);
     const controller = new AbortController();
-    const timer = setTimeout(() => controller.abort(), 5000);
+    let cancelled = false;
+    const timer = window.setTimeout(() => controller.abort(), 5000);
 
     (async () => {
       try {
@@ -5765,7 +5766,7 @@ export default function App() {
               items.find(i => i.href?.includes('~large.jpg')) ||
               items.find(i => i.href?.includes('~medium.jpg')) ||
               items.find(i => i.href?.endsWith('.jpg'));
-            if (match?.href) {
+            if (match?.href && !cancelled) {
               const safe = sanitizeHttpsUrl(match.href, activeBody.image);
               setResolvedImages(prev => ({ ...prev, [activeBody.id]: safe }));
             }
@@ -5795,18 +5796,26 @@ export default function App() {
             .filter(Boolean)
             .slice(0, 4);
 
-          if (parsedGallery.length > 0) {
+          if (parsedGallery.length > 0 && !cancelled) {
             setGalleryAssets(prev => ({ ...prev, [activeBody.id]: parsedGallery }));
           }
         }
       } catch {
         // Keep curated fallback
       } finally {
-        clearTimeout(timer);
+        window.clearTimeout(timer);
         inFlightMediaRef.current.delete(activeBody.id);
       }
     })();
-  }, [activeBody, resolvedImages]);
+
+    // Cancel stale NASA requests when the selected body changes or the view unmounts.
+    return () => {
+      cancelled = true;
+      window.clearTimeout(timer);
+      controller.abort();
+      inFlightMediaRef.current.delete(activeBody.id);
+    };
+  }, [activeBody]);
 
   // ==========================================================================
   // 11. WARP JUMP, BOOKMARKS & KEYBOARD CONTROLS
